@@ -1,0 +1,1110 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Off-Grid Solar Designer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211c;
+      --muted: #627064;
+      --line: #d9e1d9;
+      --panel: #fbf8ef;
+      --surface: #ffffff;
+      --sun: #f7b538;
+      --leaf: #2f8f69;
+      --sky: #3d8fc3;
+      --charge: #4fb477;
+      --load: #d8653b;
+      --shadow: 0 18px 48px rgba(35, 45, 38, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(247, 181, 56, 0.20), transparent 24rem),
+        linear-gradient(135deg, #f7fbf8 0%, #eef7fb 46%, #fff8df 100%);
+    }
+
+    button, input, select {
+      font: inherit;
+      min-width: 0;
+    }
+
+    .app {
+      width: min(1460px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 32px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+      gap: 24px;
+      align-items: stretch;
+      min-height: 256px;
+      margin-bottom: 20px;
+    }
+
+    .hero-main {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(47, 143, 105, 0.18);
+      border-radius: 8px;
+      padding: 30px;
+      background:
+        linear-gradient(125deg, rgba(255,255,255,0.92), rgba(255,249,221,0.84)),
+        url("data:image/svg+xml,%3Csvg width='900' height='420' viewBox='0 0 900 420' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='900' height='420' fill='%23dff0f8'/%3E%3Ccircle cx='720' cy='86' r='54' fill='%23f7b538'/%3E%3Cpath d='M0 310 C180 230 315 330 500 255 C650 195 740 250 900 184 L900 420 L0 420 Z' fill='%237bbf86'/%3E%3Cpath d='M0 350 C170 295 330 370 515 318 C650 281 765 316 900 260 L900 420 L0 420 Z' fill='%233b9a74'/%3E%3Cg transform='translate(115 118)'%3E%3Cpath d='M0 118 L248 78 L292 196 L34 238 Z' fill='%231b4b64'/%3E%3Cpath d='M18 127 L244 91 L277 185 L44 222 Z' fill='%233d8fc3'/%3E%3Cg stroke='%23bce2f8' stroke-width='4'%3E%3Cpath d='M58 121 L83 215'/%3E%3Cpath d='M112 112 L134 207'/%3E%3Cpath d='M166 104 L185 198'/%3E%3Cpath d='M220 96 L236 190'/%3E%3Cpath d='M29 157 L258 121'/%3E%3Cpath d='M39 190 L268 154'/%3E%3C/g%3E%3Cpath d='M138 222 L138 276' stroke='%23555' stroke-width='10'/%3E%3Cpath d='M70 276 L210 276' stroke='%23555' stroke-width='12'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: cover;
+      background-position: center;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-main::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.70) 58%, rgba(255,255,255,0.28) 100%);
+      pointer-events: none;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      max-width: 820px;
+      font-size: clamp(2rem, 5vw, 4.4rem);
+      line-height: 0.96;
+      letter-spacing: 0;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 620px;
+      color: #334139;
+      font-size: 1.04rem;
+      line-height: 1.6;
+    }
+
+    .top-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat, .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 28px rgba(30, 49, 38, 0.08);
+    }
+
+    .stat {
+      padding: 18px;
+      min-height: 122px;
+      display: grid;
+      align-content: space-between;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      font-size: clamp(1.55rem, 3vw, 2.45rem);
+      letter-spacing: 0;
+    }
+
+    .stat span:last-child {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .control {
+      display: grid;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #edf1ed;
+    }
+
+    .control:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .control-head label {
+      color: var(--ink);
+      font-weight: 750;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      max-width: 100%;
+      accent-color: var(--leaf);
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 20px;
+    }
+
+    .system-map {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .device {
+      min-height: 150px;
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: grid;
+      align-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .device::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 5px;
+      background: var(--device-color, var(--leaf));
+    }
+
+    .device-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .glyph {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--device-color, var(--leaf)) 16%, white);
+      color: var(--device-color, var(--leaf));
+      font-weight: 900;
+    }
+
+    .device-value {
+      font-size: 1.45rem;
+      font-weight: 850;
+    }
+
+    .device small {
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .battery-wrap {
+      display: grid;
+      gap: 14px;
+    }
+
+    .battery-shell {
+      position: relative;
+      min-height: 190px;
+      border: 2px solid #2e4438;
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .battery-shell::after {
+      content: "";
+      position: absolute;
+      right: -12px;
+      top: 38%;
+      width: 10px;
+      height: 42px;
+      border-radius: 0 4px 4px 0;
+      background: #2e4438;
+    }
+
+    .battery-fill {
+      height: 100%;
+      min-height: 166px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      font-size: clamp(2rem, 6vw, 4.4rem);
+      font-weight: 900;
+      background:
+        linear-gradient(to top, var(--fill-color, #4fb477) 0 var(--level, 82%), #f8fbf9 var(--level, 82%) 100%);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: background 0.25s ease;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .mini span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .mini strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 1.05rem;
+    }
+
+    .chart {
+      min-height: 286px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .chart svg {
+      width: 100%;
+      height: 210px;
+      overflow: visible;
+    }
+
+    .axis {
+      stroke: #cbd7cf;
+      stroke-width: 1;
+    }
+
+    .solar-line {
+      fill: none;
+      stroke: var(--sun);
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .load-line {
+      fill: none;
+      stroke: var(--load);
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .soc-area {
+      fill: rgba(79, 180, 119, 0.16);
+    }
+
+    .soc-line {
+      fill: none;
+      stroke: var(--charge);
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .time-dot {
+      fill: #17211c;
+      stroke: #fff;
+      stroke-width: 3;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 6px;
+      border-radius: 50%;
+      vertical-align: -1px;
+      background: var(--dot);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .sim-head {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .time-display {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .time-display strong {
+      font-size: 2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-display span {
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--ink);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .btn.primary {
+      border-color: #287b5c;
+      background: #287b5c;
+      color: #fff;
+    }
+
+    .btn.active {
+      border-color: #1f5f73;
+      background: #e7f5fa;
+      color: #1f5f73;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 26px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(90deg, #1b2838 0%, #345a74 24%, #f7d36a 50%, #8ecb86 72%, #182635 100%);
+    }
+
+    .progress-marker {
+      position: absolute;
+      top: -4px;
+      width: 6px;
+      height: 34px;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: 0 0 0 2px #17211c;
+      transform: translateX(-3px);
+      transition: left 0.18s linear;
+    }
+
+    .load-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .load-row {
+      display: grid;
+      grid-template-columns: minmax(74px, 1fr) 64px 64px 64px 34px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 34px;
+      min-height: 38px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      color: #9b332d;
+      font-weight: 900;
+    }
+
+    .help {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .insight {
+      display: grid;
+      gap: 10px;
+      border-left: 4px solid var(--leaf);
+      padding: 12px 14px;
+      background: #f2faf5;
+      border-radius: 0 8px 8px 0;
+      color: #254235;
+    }
+
+    .insight strong {
+      font-size: 1rem;
+    }
+
+    .split-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .hero, .layout, .flow, .split-panels {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .system-map {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app {
+        width: min(100% - 20px, 1460px);
+        padding-top: 12px;
+      }
+
+      .hero-main {
+        padding: 22px;
+      }
+
+      .top-stats, .system-map, .status-row, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .load-row {
+        grid-template-columns: minmax(74px, 1fr) 56px 56px 56px 34px;
+        gap: 6px;
+      }
+
+      input[type="number"], select {
+        min-height: 40px;
+        padding: 6px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero" aria-label="Solar project overview">
+      <div class="hero-main">
+        <div class="hero-copy">
+          <h1>Mini Off-Grid Solar Designer</h1>
+          <p>Plan your 12V DC-only solar setup, tune the sunlight and load, then run a simple day simulator to see whether the LiFePO4 battery charges, survives the night, or runs out.</p>
+        </div>
+      </div>
+
+      <div class="top-stats" aria-label="Main results">
+        <div class="stat">
+          <span class="label">Daily solar</span>
+          <strong id="dailySolar">0Wh</strong>
+          <span>after controller losses</span>
+        </div>
+        <div class="stat">
+          <span class="label">Daily load</span>
+          <strong id="dailyLoad">0Wh</strong>
+          <span>from your DC devices</span>
+        </div>
+        <div class="stat">
+          <span class="label">Battery size</span>
+          <strong id="batteryWh">0Wh</strong>
+          <span>12.8V LiFePO4 nominal</span>
+        </div>
+        <div class="stat">
+          <span class="label">Verdict</span>
+          <strong id="verdict">Ready</strong>
+          <span id="verdictNote">Adjust inputs to explore.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="controls panel" aria-label="Solar setup controls">
+        <h2>Setup</h2>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="panelWatts">Solar panel wattage</label>
+            <span id="panelWattsLabel">50W</span>
+          </div>
+          <input id="panelWatts" type="range" min="10" max="300" step="5" value="50">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="sunHours">Useful sunlight</label>
+            <span id="sunHoursLabel">5.0h</span>
+          </div>
+          <input id="sunHours" type="range" min="1" max="9" step="0.5" value="5">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="sunStrength">Sun strength</label>
+            <span id="sunStrengthLabel">85%</span>
+          </div>
+          <input id="sunStrength" type="range" min="35" max="100" step="5" value="85">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="controllerType">Charge controller</label>
+            <span id="controllerLossLabel">78%</span>
+          </div>
+          <select id="controllerType">
+            <option value="0.78">Cheap PWM controller</option>
+            <option value="0.88">Good PWM controller</option>
+            <option value="0.94">Small MPPT controller</option>
+          </select>
+          <div class="grid-2">
+            <div>
+              <label class="help" for="controllerAmps">Controller amps</label>
+              <input id="controllerAmps" type="number" min="3" max="40" step="1" value="10">
+            </div>
+            <div>
+              <label class="help" for="systemVoltage">Battery voltage</label>
+              <input id="systemVoltage" type="number" min="11" max="14" step="0.1" value="12.8">
+            </div>
+          </div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="batteryAh">LiFePO4 battery</label>
+            <span id="batteryAhLabel">18Ah</span>
+          </div>
+          <input id="batteryAh" type="range" min="4" max="100" step="1" value="18">
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label>DC loads</label>
+            <span id="loadCount">2 loads</span>
+          </div>
+          <div id="loadList" class="load-list"></div>
+          <button id="addLoad" class="btn" type="button">+ Add load</button>
+          <p class="help">Each load can run for a window inside the simulated 24-hour day. Use 0-24 for always-on.</p>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <div class="system-map" aria-label="System map">
+          <div class="device" style="--device-color: var(--sun)">
+            <div class="device-title">Panel <span class="glyph">S</span></div>
+            <div>
+              <div class="device-value" id="cardPanel">50W</div>
+              <small id="cardSun">5.0 useful sun hours</small>
+            </div>
+          </div>
+          <div class="device" style="--device-color: var(--sky)">
+            <div class="device-title">Controller <span class="glyph">C</span></div>
+            <div>
+              <div class="device-value" id="cardController">10A</div>
+              <small id="cardControllerNote">cheap PWM, LiFePO4 setting needed</small>
+            </div>
+          </div>
+          <div class="device" style="--device-color: var(--charge)">
+            <div class="device-title">Battery <span class="glyph">B</span></div>
+            <div>
+              <div class="device-value" id="cardBattery">18Ah</div>
+              <small id="cardBatteryNote">about 230Wh storage</small>
+            </div>
+          </div>
+          <div class="device" style="--device-color: var(--load)">
+            <div class="device-title">DC Load <span class="glyph">L</span></div>
+            <div>
+              <div class="device-value" id="cardLoad">0W</div>
+              <small id="cardLoadNote">current simulated draw</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="flow">
+          <section class="panel battery-wrap" aria-label="Battery simulation">
+            <div class="sim-head">
+              <div class="time-display">
+                <strong id="simTime">06:00</strong>
+                <span id="dayState">morning</span>
+              </div>
+              <div class="buttons">
+                <button id="playPause" class="btn primary" type="button">Start</button>
+                <button id="resetSim" class="btn" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="battery-shell">
+              <div id="batteryFill" class="battery-fill" style="--empty: 18%">82%</div>
+            </div>
+
+            <div class="status-row">
+              <div class="mini">
+                <span>Solar now</span>
+                <strong id="solarNow">0W</strong>
+              </div>
+              <div class="mini">
+                <span>Load now</span>
+                <strong id="loadNow">0W</strong>
+              </div>
+              <div class="mini">
+                <span>Net flow</span>
+                <strong id="netNow">0W</strong>
+              </div>
+            </div>
+
+            <div class="timeline">
+              <div class="progress-track" aria-hidden="true">
+                <div id="progressMarker" class="progress-marker" style="left: 25%"></div>
+              </div>
+              <div class="buttons" aria-label="Simulation speed">
+                <button class="btn speed active" type="button" data-speed="1">1x</button>
+                <button class="btn speed" type="button" data-speed="2">2x</button>
+                <button class="btn speed" type="button" data-speed="3">3x</button>
+                <button class="btn speed" type="button" data-speed="4">4x</button>
+                <button class="btn speed" type="button" data-speed="8">8x</button>
+                <button class="btn speed" type="button" data-speed="16">16x</button>
+                <button class="btn speed" type="button" data-speed="32">32x</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel chart" aria-label="24 hour chart">
+            <h2>24-Hour Energy Flow</h2>
+            <svg id="energyChart" viewBox="0 0 640 210" role="img" aria-label="Solar, load, and battery state of charge chart">
+              <line class="axis" x1="34" y1="176" x2="618" y2="176"></line>
+              <line class="axis" x1="34" y1="24" x2="34" y2="176"></line>
+              <path id="socArea" class="soc-area"></path>
+              <path id="solarPath" class="solar-line"></path>
+              <path id="loadPath" class="load-line"></path>
+              <path id="socPath" class="soc-line"></path>
+              <circle id="timeDot" class="time-dot" cx="0" cy="0" r="6"></circle>
+              <text x="34" y="198" fill="#627064" font-size="12">00:00</text>
+              <text x="298" y="198" fill="#627064" font-size="12">12:00</text>
+              <text x="582" y="198" fill="#627064" font-size="12">24:00</text>
+            </svg>
+            <div class="legend">
+              <span style="--dot: var(--sun)">solar watts</span>
+              <span style="--dot: var(--load)">load watts</span>
+              <span style="--dot: var(--charge)">battery %</span>
+            </div>
+          </section>
+        </div>
+
+        <div class="split-panels">
+          <section class="panel">
+            <h2>What This Setup Can Run</h2>
+            <div id="runtimeList" class="load-list"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Design Notes</h2>
+            <div id="insight" class="insight">
+              <strong>Ready to simulate.</strong>
+              <span>Change a slider or press Start to see the energy balance.</span>
+            </div>
+          </section>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      panelWatts: 50,
+      sunHours: 5,
+      sunStrength: 85,
+      controllerEfficiency: 0.78,
+      controllerAmps: 10,
+      systemVoltage: 12.8,
+      batteryAh: 18,
+      time: 6,
+      speed: 1,
+      playing: false,
+      loads: [
+        { name: "LED light", watts: 10, start: 18, end: 23 },
+        { name: "Small DC fan", watts: 12, start: 21, end: 6 }
+      ]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (value, unit = "W", digits = 0) => `${Number(value).toFixed(digits)}${unit}`;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    const loadPresets = [
+      ["LED bulb", 5],
+      ["Phone charging", 12],
+      ["Small DC fan", 12],
+      ["Wi-Fi router", 9],
+      ["CCTV camera", 6],
+      ["Raspberry Pi", 5],
+      ["DC pump", 25],
+      ["USB light", 3]
+    ];
+
+    function isLoadActive(load, hour) {
+      if (Number(load.start) === Number(load.end)) return true;
+      if (load.start < load.end) return hour >= load.start && hour < load.end;
+      return hour >= load.start || hour < load.end;
+    }
+
+    function solarWattsAt(hour) {
+      const daylightCenter = 12;
+      const halfWindow = Math.max(1, state.sunHours * Math.PI / 4);
+      const distance = Math.abs(hour - daylightCenter);
+      if (distance >= halfWindow) return 0;
+      const shape = Math.sin((1 - distance / halfWindow) * Math.PI / 2);
+      const possibleInput = state.panelWatts * (state.sunStrength / 100) * shape;
+      const controllerLimit = state.controllerAmps * state.systemVoltage;
+      return Math.min(possibleInput * state.controllerEfficiency, controllerLimit);
+    }
+
+    function loadWattsAt(hour) {
+      return state.loads.reduce((total, load) => total + (isLoadActive(load, hour) ? Number(load.watts) || 0 : 0), 0);
+    }
+
+    function simulateDay(startSoc = 0.82) {
+      const capacityWh = state.batteryAh * state.systemVoltage;
+      const points = [];
+      let energyWh = capacityWh * startSoc;
+      let emptyMinutes = 0;
+      let fullMinutes = 0;
+      const stepMinutes = 5;
+
+      for (let minute = 0; minute <= 1440; minute += stepMinutes) {
+        const hour = minute / 60;
+        const solar = solarWattsAt(hour);
+        const load = loadWattsAt(hour);
+        const net = solar - load;
+        if (minute > 0) {
+          energyWh = clamp(energyWh + net * (stepMinutes / 60), 0, capacityWh);
+        }
+        if (energyWh <= capacityWh * 0.02) emptyMinutes += stepMinutes;
+        if (energyWh >= capacityWh * 0.98) fullMinutes += stepMinutes;
+        points.push({ hour, solar, load, net, soc: capacityWh ? energyWh / capacityWh : 0 });
+      }
+
+      return { points, capacityWh, emptyMinutes, fullMinutes };
+    }
+
+    function dailyEnergy() {
+      const step = 0.05;
+      let solar = 0;
+      let load = 0;
+      for (let hour = 0; hour < 24; hour += step) {
+        solar += solarWattsAt(hour) * step;
+        load += loadWattsAt(hour) * step;
+      }
+      return { solar, load };
+    }
+
+    function renderLoads() {
+      $("loadList").innerHTML = "";
+      state.loads.forEach((load, index) => {
+        const row = document.createElement("div");
+        row.className = "load-row";
+        row.innerHTML = `
+          <select aria-label="Load ${index + 1} name" data-load="${index}" data-field="name">
+            ${loadPresets.map(([name]) => `<option value="${name}" ${load.name === name ? "selected" : ""}>${name}</option>`).join("")}
+          </select>
+          <input aria-label="Load ${index + 1} watts" type="number" min="0" max="150" step="1" value="${load.watts}" data-load="${index}" data-field="watts">
+          <input aria-label="Load ${index + 1} start hour" type="number" min="0" max="24" step="1" value="${load.start}" data-load="${index}" data-field="start">
+          <input aria-label="Load ${index + 1} end hour" type="number" min="0" max="24" step="1" value="${load.end}" data-load="${index}" data-field="end">
+          <button class="icon-btn" type="button" title="Remove load" aria-label="Remove load ${index + 1}" data-remove="${index}">x</button>
+        `;
+        $("loadList").appendChild(row);
+      });
+
+      $("loadCount").textContent = `${state.loads.length} load${state.loads.length === 1 ? "" : "s"}`;
+    }
+
+    function pointPath(points, xFn, yFn) {
+      return points.map((p, index) => `${index === 0 ? "M" : "L"} ${xFn(p).toFixed(2)} ${yFn(p).toFixed(2)}`).join(" ");
+    }
+
+    function renderChart(sim) {
+      const left = 34;
+      const right = 618;
+      const top = 24;
+      const bottom = 176;
+      const maxWatts = Math.max(state.panelWatts, ...state.loads.map(load => Number(load.watts) || 0), 30);
+      const x = (hour) => left + (hour / 24) * (right - left);
+      const yWatts = (watts) => bottom - (watts / maxWatts) * (bottom - top);
+      const ySoc = (soc) => bottom - soc * (bottom - top);
+
+      $("solarPath").setAttribute("d", pointPath(sim.points, p => x(p.hour), p => yWatts(p.solar)));
+      $("loadPath").setAttribute("d", pointPath(sim.points, p => x(p.hour), p => yWatts(p.load)));
+      $("socPath").setAttribute("d", pointPath(sim.points, p => x(p.hour), p => ySoc(p.soc)));
+
+      const areaTop = pointPath(sim.points, p => x(p.hour), p => ySoc(p.soc));
+      $("socArea").setAttribute("d", `${areaTop} L ${right} ${bottom} L ${left} ${bottom} Z`);
+
+      const nowPoint = sim.points.reduce((best, p) => Math.abs(p.hour - state.time) < Math.abs(best.hour - state.time) ? p : best, sim.points[0]);
+      $("timeDot").setAttribute("cx", x(nowPoint.hour));
+      $("timeDot").setAttribute("cy", ySoc(nowPoint.soc));
+    }
+
+    function renderRuntimeList(capacityWh) {
+      const examples = [
+        ["5W LED light", 5],
+        ["10W LED light", 10],
+        ["12W DC fan", 12],
+        ["9W router", 9],
+        ["6W CCTV camera", 6],
+        ["45W laptop DC charger", 45]
+      ];
+
+      $("runtimeList").innerHTML = examples.map(([name, watts]) => {
+        const hours = capacityWh * 0.88 / watts;
+        return `<div class="mini"><span>${name}</span><strong>${hours.toFixed(hours > 10 ? 0 : 1)} hours from full battery</strong></div>`;
+      }).join("");
+    }
+
+    function renderInsight(energy, sim) {
+      const margin = energy.solar - energy.load;
+      let title = "Balanced daily setup";
+      let text = `You make about ${fmt(energy.solar, "Wh")} and use about ${fmt(energy.load, "Wh")} per day.`;
+      let border = "var(--leaf)";
+      let bg = "#f2faf5";
+
+      if (margin < -10) {
+        title = "Load is higher than solar";
+        text = `Daily load is short by about ${fmt(Math.abs(margin), "Wh")}. Reduce watts, shorten run time, add panel watts, or add sunlight.`;
+        border = "var(--load)";
+        bg = "#fff4ee";
+      } else if (margin > 80) {
+        title = "Plenty of solar headroom";
+        text = `There is about ${fmt(margin, "Wh")} extra solar on a good day, so the battery should recover comfortably.`;
+        border = "var(--sky)";
+        bg = "#eef8fc";
+      }
+
+      if (sim.emptyMinutes > 0) {
+        title = "Battery reaches empty in simulation";
+        text = `The battery is empty for about ${(sim.emptyMinutes / 60).toFixed(1)} hours during the 24-hour run.`;
+        border = "var(--load)";
+        bg = "#fff4ee";
+      }
+
+      $("insight").style.borderColor = border;
+      $("insight").style.background = bg;
+      $("insight").innerHTML = `<strong>${title}</strong><span>${text}</span><span>For cheap controllers, make sure the controller has LiFePO4 mode and equalization is off.</span>`;
+    }
+
+    function render() {
+      state.panelWatts = Number($("panelWatts").value);
+      state.sunHours = Number($("sunHours").value);
+      state.sunStrength = Number($("sunStrength").value);
+      state.controllerEfficiency = Number($("controllerType").value);
+      state.controllerAmps = Number($("controllerAmps").value);
+      state.systemVoltage = Number($("systemVoltage").value);
+      state.batteryAh = Number($("batteryAh").value);
+
+      const sim = simulateDay();
+      const energy = dailyEnergy();
+      const capacityWh = state.batteryAh * state.systemVoltage;
+      const currentSolar = solarWattsAt(state.time);
+      const currentLoad = loadWattsAt(state.time);
+      const nowPoint = sim.points.reduce((best, p) => Math.abs(p.hour - state.time) < Math.abs(best.hour - state.time) ? p : best, sim.points[0]);
+      const socPercent = Math.round(nowPoint.soc * 100);
+
+      $("panelWattsLabel").textContent = fmt(state.panelWatts);
+      $("sunHoursLabel").textContent = fmt(state.sunHours, "h", 1);
+      $("sunStrengthLabel").textContent = `${state.sunStrength}%`;
+      $("controllerLossLabel").textContent = `${Math.round(state.controllerEfficiency * 100)}%`;
+      $("batteryAhLabel").textContent = fmt(state.batteryAh, "Ah");
+
+      $("dailySolar").textContent = fmt(energy.solar, "Wh");
+      $("dailyLoad").textContent = fmt(energy.load, "Wh");
+      $("batteryWh").textContent = fmt(capacityWh, "Wh");
+      $("verdict").textContent = energy.solar >= energy.load ? "OK" : "Short";
+      $("verdictNote").textContent = energy.solar >= energy.load ? "solar can cover this day" : "load exceeds daily solar";
+
+      $("cardPanel").textContent = fmt(state.panelWatts);
+      $("cardSun").textContent = `${fmt(state.sunHours, "h", 1)} useful sun at ${state.sunStrength}% strength`;
+      $("cardController").textContent = `${state.controllerAmps}A`;
+      $("cardControllerNote").textContent = `${$("controllerType").selectedOptions[0].text}, ${Math.round(state.controllerEfficiency * 100)}% model`;
+      $("cardBattery").textContent = fmt(state.batteryAh, "Ah");
+      $("cardBatteryNote").textContent = `about ${fmt(capacityWh, "Wh")} storage`;
+      $("cardLoad").textContent = fmt(currentLoad);
+      $("cardLoadNote").textContent = currentLoad ? "active right now" : "no active load right now";
+
+      $("simTime").textContent = `${String(Math.floor(state.time)).padStart(2, "0")}:${String(Math.round((state.time % 1) * 60)).padStart(2, "0")}`;
+      $("dayState").textContent = state.time < 6 || state.time >= 19 ? "night" : state.time < 11 ? "morning" : state.time < 16 ? "solar peak" : "evening";
+      $("batteryFill").textContent = `${socPercent}%`;
+      $("batteryFill").style.setProperty("--level", `${socPercent}%`);
+      $("batteryFill").style.setProperty("--fill-color", socPercent < 20 ? "#e06a47" : socPercent < 45 ? "#f7b538" : "#4fb477");
+      $("solarNow").textContent = fmt(currentSolar);
+      $("loadNow").textContent = fmt(currentLoad);
+      $("netNow").textContent = `${currentSolar - currentLoad >= 0 ? "+" : ""}${fmt(currentSolar - currentLoad)}`;
+      $("progressMarker").style.left = `${(state.time / 24) * 100}%`;
+
+      renderChart(sim);
+      renderRuntimeList(capacityWh);
+      renderInsight(energy, sim);
+    }
+
+    function bindControls() {
+      ["panelWatts", "sunHours", "sunStrength", "controllerType", "controllerAmps", "systemVoltage", "batteryAh"].forEach(id => {
+        $(id).addEventListener("input", render);
+      });
+
+      $("loadList").addEventListener("input", (event) => {
+        const index = Number(event.target.dataset.load);
+        const field = event.target.dataset.field;
+        if (!Number.isInteger(index) || !field) return;
+        const value = field === "name" ? event.target.value : Number(event.target.value);
+        state.loads[index][field] = field === "name" ? value : clamp(value, field === "watts" ? 0 : 0, field === "watts" ? 150 : 24);
+        if (field === "name") {
+          const preset = loadPresets.find(([name]) => name === value);
+          if (preset) state.loads[index].watts = preset[1];
+          renderLoads();
+        }
+        render();
+      });
+
+      $("loadList").addEventListener("click", (event) => {
+        const index = Number(event.target.dataset.remove);
+        if (!Number.isInteger(index)) return;
+        state.loads.splice(index, 1);
+        if (!state.loads.length) state.loads.push({ name: "LED bulb", watts: 5, start: 18, end: 23 });
+        renderLoads();
+        render();
+      });
+
+      $("addLoad").addEventListener("click", () => {
+        state.loads.push({ name: "Phone charging", watts: 12, start: 17, end: 19 });
+        renderLoads();
+        render();
+      });
+
+      $("playPause").addEventListener("click", () => {
+        state.playing = !state.playing;
+        $("playPause").textContent = state.playing ? "Pause" : "Start";
+      });
+
+      $("resetSim").addEventListener("click", () => {
+        state.time = 6;
+        state.playing = false;
+        $("playPause").textContent = "Start";
+        render();
+      });
+
+      document.querySelectorAll(".speed").forEach(button => {
+        button.addEventListener("click", () => {
+          state.speed = Number(button.dataset.speed);
+          document.querySelectorAll(".speed").forEach(item => item.classList.remove("active"));
+          button.classList.add("active");
+        });
+      });
+    }
+
+    let lastTick = performance.now();
+    function tick(now) {
+      const deltaSeconds = (now - lastTick) / 1000;
+      lastTick = now;
+      if (state.playing) {
+        state.time = (state.time + deltaSeconds * state.speed * 0.06) % 24;
+        render();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    bindControls();
+    renderLoads();
+    render();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
